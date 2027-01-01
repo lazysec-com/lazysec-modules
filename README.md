@@ -38,6 +38,6 @@ Test, with both repositories next to each other: `cd ../lazysec && bun run modul
 
 ## Releases
 
-All modules are released together as one signed package: raise the version in `package/package.toml`, push, wait for the checks, then `./release.sh VERSION`. Servers use it a day later, or at once with `--urgent`.
+All modules are released together as one signed package. `./release.sh` proposes the next version from the commits (`feat:` for something new, `fix:` for a repair), and after your yes it saves the version, pushes, waits for the checks, signs and publishes. Servers use it a day later, or at once with `--urgent`.
 
 Apache 2.0.
