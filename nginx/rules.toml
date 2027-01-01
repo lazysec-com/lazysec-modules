@@ -1,62 +1,97 @@
 # Rules with the same limit are counted together: an attacker rarely asks for the same thing twice.
+# "suspect" is the smaller number for attackers that also got normal answers, and were not checked yet.
 [[limit]]
 id = "web-attacks"
 count = 5
 within = "10m"
+suspect = 3
 explain = "clear attacks on websites"
+
+# Patient attackers stay below the first limit.
+[[limit]]
+id = "web-attacks-slow"
+count = 40
+within = "24h"
+suspect = 10
+explain = "attacks on websites, also slow ones"
+
+[[limit]]
+id = "web-running-code"
+count = 3
+within = "10m"
+explain = "tries to run code on the server"
 
 [[limit]]
 id = "web-scanning"
-count = 20
+count = 15
 within = "10m"
 distinct = "path"
 explain = "different pages that do not exist"
+
+[[limit]]
+id = "web-scanning-ip"
+count = 10
+within = "10m"
+explain = "missing pages, asked for by the IP of the server instead of a name"
+
+[[limit]]
+id = "web-scanning-long"
+count = 30
+within = "10m"
+explain = "missing pages with a long code in the address"
 
 [[rule]]
 id = "web-code"
 event = "request"
 where = { url = '(?i)\$\{jndi:|<%|HttpContext\.|System\.Environment|/\([asfx]\(|eval-stdin\.php|invokefunction&|allow_url_include|/cgi-bin/(\.|%)|thinkphp' }
+limit = ["web-running-code", "web-attacks", "web-attacks-slow"]
 action = "block"
+report = "server-side code injection"
 explain = "Tries to run its own code on the server"
 
 [[rule]]
 id = "web-env"
 event = "request"
 where = { path = '(?i)(^|/)\.env([./_-]|$)' }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+report = ".env files"
 explain = "Looks for .env files with passwords"
 
 [[rule]]
 id = "web-git"
 event = "request"
 where = { path = '(?i)(^|/)\.(git|svn|hg)(/|$)|(^|/)\.git-credentials$' }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+report = "Git repositories"
 explain = "Tries to download the source code"
 
 [[rule]]
 id = "web-secrets"
 event = "request"
 where = { path = '(?i)(^|/)(\.(ssh|aws|docker|kube|doppler|gnupg)(/|$)|(\.npmrc|\.netrc|\.htpasswd|\.bash_history|\.zsh_history|\.pgpass|id_rsa|id_ed25519)$)' }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+report = "hidden key and configuration files"
 explain = "Looks for keys and passwords"
 
 [[rule]]
 id = "web-system-files"
 event = "request"
 where = { url = '(?i)\.\./\.\./|/etc/(passwd|shadow)|/proc/self/|/@fs/' }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+report = "files of the server"
 explain = "Tries to read files of the server"
 
 [[rule]]
 id = "web-devices"
 event = "request"
 where = { path = '(?i)(^|/)(redfish|cgi-bin/luci|boaform|GponForm|HNAP1|setup\.cgi)(/|$)' }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+report = "router and server administration pages"
 explain = "Looks for routers and server hardware"
 
 # The next ones exist on real websites too, so they count only if this website has nothing there.
@@ -64,43 +99,72 @@ explain = "Looks for routers and server hardware"
 id = "web-wordpress"
 event = "request"
 where = { path = '(?i)/(wp-login\.php|xmlrpc\.php|wp-config[^/]*|wlwmanifest\.xml)$', status = ["400", "403", "404", "405", "410"] }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+attack = "likely"
 explain = "Looks for WordPress where there is none"
 
 [[rule]]
 id = "web-admin-tools"
 event = "request"
 where = { path = '(?i)/(phpinfo[^/]*\.php|info\.php|adminer[^/]*\.php|phpmyadmin(/.*)?|pma/.*|actuator(/.*)?|server-status|solr/.*|manager/html)$', status = ["400", "403", "404", "405", "410"] }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+attack = "likely"
 explain = "Looks for admin tools"
 
 [[rule]]
 id = "web-dev-tools"
 event = "request"
 where = { path = '(?i)(^|/)(@vite|@id|@react-refresh|node_modules|\.vite|__vite_ping|__open-in-editor)(/|$)', status = ["400", "403", "404", "405", "410"] }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "block"
+attack = "likely"
 explain = "Looks for a development server"
 
 [[rule]]
 id = "web-backups"
 event = "request"
 where = { path = '(?i)\.(sql|bak|dump|old|tar|tgz|zip|7z|rar)(\.(gz|bz2|xz|zip))?$', status = ["400", "403", "404", "405", "410"] }
-limit = "web-attacks"
+limit = ["web-attacks", "web-attacks-slow"]
 action = "watch"
+attack = "likely"
 explain = "Looks for forgotten backups"
 
 # After an update, open browser tabs keep asking for old scripts and images. That is not scanning.
+# Numbers and long codes in an address count as the same page: 20 orders that are gone are not 20 pages.
 [[rule]]
 id = "web-missing"
 event = "request"
 where = { status = ["404"] }
-unless = { path = '(?i)\.(m?js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|mp4|webm|webmanifest)$|^/(robots|ads|security)\.txt$|^/\.well-known/|sitemap[^/]*\.xml|/apple-touch-icon' }
+unless = { path = '(?i)\.(m?js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp[34]|webm|webmanifest)$|^/(robots|ads|app-ads|security|humans)\.txt$|^/\.well-known/|sitemap[^/]*\.xml|/apple-touch-icon|^/(manifest|asset-manifest)\.json$|^/browserconfig\.xml$' }
 limit = "web-scanning"
-action = "watch"
+action = "block"
+attack = "none"
 explain = "Asks for a page that does not exist"
+
+# Visitors and search engines use a name. Needs host="$host" in the log.
+[[rule]]
+id = "web-missing-by-ip"
+event = "request"
+where = { status = ["404"], host = '^[0-9.]{7,15}$|^\[[0-9a-fA-F:.]+\]$' }
+unless = { path = '(?i)\.(m?js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp[34]|webm|webmanifest)$|^/(robots|ads|app-ads|security|humans)\.txt$|^/\.well-known/|sitemap[^/]*\.xml|/apple-touch-icon|^/(manifest|asset-manifest)\.json$|^/browserconfig\.xml$' }
+limit = "web-scanning-ip"
+action = "block"
+attack = "none"
+explain = "Asks the IP of the server for a page that does not exist"
+
+# An app may keep asking for something that is gone, so programs (api) and real browsers do not count.
+[[rule]]
+id = "web-missing-long"
+event = "request"
+where = { status = ["404"], path = '/[^/]{24,}' }
+unless = { path = '(?i)\.(m?js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|eot|mp[34]|webm|webmanifest)$|^/(robots|ads|app-ads|security|humans)\.txt$|^/\.well-known/|sitemap[^/]*\.xml|/apple-touch-icon|^/(manifest|asset-manifest)\.json$|^/browserconfig\.xml$|(^|/)api(/|$)' }
+unless_browser = true
+limit = "web-scanning-long"
+action = "block"
+attack = "none"
+explain = "Guesses long addresses that do not exist"
 
 [[rule]]
 id = "web-not-http"

@@ -73,7 +73,7 @@ line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /?q=$%7Bjndi:ldap://198.
 event = "request"
 fields = { path = "/" }
 expect = ["web-code"]
-would_block = 1
+would_block = 3
 
 [[sample]]
 line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /search?q=what+is+jndi HTTP/1.1" 200 9 "-" "-"'
@@ -152,3 +152,36 @@ expect = ["web-missing"]
 line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /assets/app-4f3a.js HTTP/1.1" 404 9 "-" "-"'
 event = "request"
 expect = []
+
+# With host="$host" at the end of the log format.
+[[sample]]
+line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /old HTTP/1.1" 404 9 "-" "-" host="203.0.113.7"'
+event = "request"
+fields = { host = "203.0.113.7", size = "9" }
+expect = ["web-missing", "web-missing-by-ip"]
+would_block = 10
+
+[[sample]]
+line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /old HTTP/1.1" 404 9 "-" "-" "198.51.100.3" host="www.example.com"'
+event = "request"
+fields = { host = "www.example.com" }
+expect = ["web-missing"]
+
+# The browser name and the address of a proxy are chosen by the visitor, so they cannot name the website.
+[[sample]]
+forged = true
+line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /old HTTP/1.1" 404 9 "-" "\x22 \x22-\x22 host=\x22203.0.113.7\x22" "host=203.0.113.7"'
+event = "request"
+fields = { ip = "192.0.2.1", host = "" }
+expect = ["web-missing"]
+
+[[sample]]
+line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /files/0123456789abcdef0123456789abcdef HTTP/1.1" 404 9 "-" "-"'
+event = "request"
+expect = ["web-missing", "web-missing-long"]
+would_block = 30
+
+[[sample]]
+line = '192.0.2.1 - - [01/Jan/2027:10:00:00 +0000] "GET /api/files/0123456789abcdef0123456789abcdef HTTP/1.1" 404 9 "-" "-"'
+event = "request"
+expect = ["web-missing"]

@@ -1,6 +1,6 @@
 format = 1
 name = "ssh"
-needs_worker = "0.5"
+needs_worker = "0.7"
 description = "SSH logins"
 
 [detect]

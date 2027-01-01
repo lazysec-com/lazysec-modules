@@ -4,18 +4,25 @@ count = 10
 within = "10m"
 explain = "failed SSH logins"
 
+[[limit]]
+id = "ssh-guessing-slow"
+count = 40
+within = "24h"
+explain = "failed SSH logins, also slow ones"
+
 [[rule]]
 id = "ssh-unknown-user"
 event = "unknown_user"
-limit = "ssh-guessing"
+limit = ["ssh-guessing", "ssh-guessing-slow"]
 action = "block"
 explain = "Tries an SSH user that does not exist"
 
 [[rule]]
 id = "ssh-failed-login"
 event = ["login_failed", "gave_up"]
-limit = "ssh-guessing"
+limit = ["ssh-guessing", "ssh-guessing-slow"]
 action = "block"
+attack = "likely"
 explain = "Failed SSH login"
 
 [[rule]]
