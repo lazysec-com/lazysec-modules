@@ -1,6 +1,6 @@
 format = 1
 name = "ssh"
-needs_worker = "0.1"
+needs_worker = "0.2"
 description = "SSH logins"
 
 [[source]]
@@ -13,6 +13,7 @@ name = "login"
 pattern = '^Accepted (?P<method>\S+) for (?P<user>.{0,200}?) from (?P<ip>[0-9a-fA-F.:]+) port [0-9]+ ssh2(?:: [A-Z0-9-]+ \S+)?$'
 keep = ["user", "method"]
 text = "{user} logged in with {method}"
+trusts = true  # this address is not blocked automatically for 7 days
 
 [[event]]
 name = "unknown_user"

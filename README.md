@@ -16,7 +16,7 @@ ssh/
   samples.toml   lines with the expected result
 ```
 
-**Events** (`[[event]]` in `module.toml`): the first pattern that fits a line wins. Each needs a field called `ip`. `keep` lists the fields that may be stored: leave out everything that can hold a secret. With `types`, `url` decodes a web address and splits off the part after `?` (the fields `path` and `url`; the second has both parts and cannot be kept), and `clf` reads the time.
+**Events** (`[[event]]` in `module.toml`): the first pattern that fits a line wins. Each needs a field called `ip`. `keep` lists the fields that may be stored: leave out everything that can hold a secret. With `types`, `url` decodes a web address and splits off the part after `?` (the fields `path` and `url`; the second has both parts and cannot be kept), and `clf` reads the time. `trusts = true` is for events in which a visitor proved who they are, such as an SSH login: their address is not blocked automatically for 7 days.
 
 **Rules** (`[[rule]]`): `where` must match, `unless` must not. `action` is `block`, `watch` or `off`. Without a `limit`, one event is enough. Rules with the same `limit` are counted together. `first_time` matches only new combinations of those fields.
 
