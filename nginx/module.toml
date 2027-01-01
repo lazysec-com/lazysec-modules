@@ -1,6 +1,6 @@
 format = 1
 name = "nginx"
-needs_worker = "0.5"
+needs_worker = "0.6"
 description = "Requests to websites served by Nginx"
 
 [detect]
@@ -11,6 +11,11 @@ default = "on"
 [[source]]
 type = "file"
 paths = ["/var/log/nginx/*access*.log", "/var/log/nginx/*/*access*.log"]
+
+# The official images write their access log to the output of the container.
+[[source]]
+type = "docker"
+images = ["nginx", "nginxinc/nginx-unprivileged"]
 
 # The format Nginx calls "combined". Nginx writes a quote inside a value as \x22, so a quote always ends it.
 [[event]]

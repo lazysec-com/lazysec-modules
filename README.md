@@ -4,7 +4,7 @@ What [lazysec](https://github.com/lazysec-com/lazysec) knows about logs: how to 
 
 | Module | Reads | Finds |
 |---|---|---|
-| `nginx` | Access logs in Nginx's normal ("combined") format | Code execution, searches for passwords, source code, admin tools, routers and backups, scanning |
+| `nginx` | Access logs in Nginx's normal ("combined") format, on the server and in containers | Code execution, searches for passwords, source code, admin tools, routers and backups, scanning |
 | `ssh` | SSH logins in the systemd journal | Password and user name guessing, logins from new addresses |
 
 ## A module
@@ -17,6 +17,8 @@ ssh/
 ```
 
 **Detection** (`[detect]` in `module.toml`, optional): how lazysec finds out if a server needs this module. One running service of `services`, one existing file of `files`, or one of its logs is enough. `default = "on"` switches it on at the first start; otherwise it is only suggested.
+
+**Sources** (`[[source]]`): `type = "file"` with `paths` below `/var/log`, `"journal"` with `units` and `programs`, or `"docker"` with `images`, without a version. Containers are only read if the owner allowed it on the server.
 
 **Events** (`[[event]]` in `module.toml`): the first pattern that fits a line wins. Each needs a field called `ip`. `keep` lists the fields that may be stored: leave out everything that can hold a secret. With `types`, `url` decodes a web address and splits off the part after `?` (the fields `path` and `url`; the second has both parts and cannot be kept), and `clf` reads the time. `trusts = true` is for events in which a visitor proved who they are, such as an SSH login: their address is not blocked automatically for 7 days.
 
