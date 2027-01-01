@@ -1,7 +1,12 @@
 format = 1
 name = "ssh"
-needs_worker = "0.2"
+needs_worker = "0.5"
 description = "SSH logins"
+
+[detect]
+services = ["ssh.service", "sshd.service"]
+files = ["/usr/sbin/sshd"]
+default = "on"
 
 [[source]]
 type = "journal"

@@ -16,6 +16,8 @@ ssh/
   samples.toml   lines with the expected result
 ```
 
+**Detection** (`[detect]` in `module.toml`, optional): how lazysec finds out if a server needs this module. One running service of `services`, one existing file of `files`, or one of its logs is enough. `default = "on"` switches it on at the first start; otherwise it is only suggested.
+
 **Events** (`[[event]]` in `module.toml`): the first pattern that fits a line wins. Each needs a field called `ip`. `keep` lists the fields that may be stored: leave out everything that can hold a secret. With `types`, `url` decodes a web address and splits off the part after `?` (the fields `path` and `url`; the second has both parts and cannot be kept), and `clf` reads the time. `trusts = true` is for events in which a visitor proved who they are, such as an SSH login: their address is not blocked automatically for 7 days.
 
 **Rules** (`[[rule]]`): `where` must match, `unless` must not. `action` is `block`, `watch` or `off`. Without a `limit`, one event is enough. Rules with the same `limit` are counted together. `first_time` matches only new combinations of those fields.
@@ -31,5 +33,9 @@ ssh/
 Every rule needs a sample that matches and one that does not; every event needs one with `forged = true`, which tries to pass off a wrong IP. Use only example addresses (`192.0.2.x`, `198.51.100.x`, `203.0.113.x`, `2001:db8::`), never lines from a real server.
 
 Test, with both repositories next to each other: `cd ../lazysec && bun run modules`
+
+## Releases
+
+All modules are released together as one signed package: raise the version in `package/package.toml`, push, wait for the checks, then `./release.sh VERSION`. Servers use it a day later, or at once with `--urgent`.
 
 Apache 2.0.

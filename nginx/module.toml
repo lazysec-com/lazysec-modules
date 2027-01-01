@@ -1,7 +1,12 @@
 format = 1
 name = "nginx"
-needs_worker = "0.1"
+needs_worker = "0.5"
 description = "Requests to websites served by Nginx"
+
+[detect]
+services = ["nginx.service"]
+files = ["/usr/sbin/nginx"]
+default = "on"
 
 [[source]]
 type = "file"
