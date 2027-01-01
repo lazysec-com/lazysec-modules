@@ -1,0 +1,111 @@
+# Rules with the same limit are counted together: an attacker rarely asks for the same thing twice.
+[[limit]]
+id = "web-attacks"
+count = 5
+within = "10m"
+explain = "clear attacks on websites"
+
+[[limit]]
+id = "web-scanning"
+count = 20
+within = "10m"
+distinct = "path"
+explain = "different pages that do not exist"
+
+[[rule]]
+id = "web-code"
+event = "request"
+where = { url = '(?i)\$\{jndi:|<%|HttpContext\.|System\.Environment|/\([asfx]\(|eval-stdin\.php|invokefunction&|allow_url_include|/cgi-bin/(\.|%)|thinkphp' }
+action = "block"
+explain = "Tries to run its own code on the server"
+
+[[rule]]
+id = "web-env"
+event = "request"
+where = { path = '(?i)(^|/)\.env([./_-]|$)' }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for .env files with passwords"
+
+[[rule]]
+id = "web-git"
+event = "request"
+where = { path = '(?i)(^|/)\.(git|svn|hg)(/|$)|(^|/)\.git-credentials$' }
+limit = "web-attacks"
+action = "block"
+explain = "Tries to download the source code"
+
+[[rule]]
+id = "web-secrets"
+event = "request"
+where = { path = '(?i)(^|/)(\.(ssh|aws|docker|kube|doppler|gnupg)(/|$)|(\.npmrc|\.netrc|\.htpasswd|\.bash_history|\.zsh_history|\.pgpass|id_rsa|id_ed25519)$)' }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for keys and passwords"
+
+[[rule]]
+id = "web-system-files"
+event = "request"
+where = { url = '(?i)\.\./\.\./|/etc/(passwd|shadow)|/proc/self/|/@fs/' }
+limit = "web-attacks"
+action = "block"
+explain = "Tries to read files of the server"
+
+[[rule]]
+id = "web-devices"
+event = "request"
+where = { path = '(?i)(^|/)(redfish|cgi-bin/luci|boaform|GponForm|HNAP1|setup\.cgi)(/|$)' }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for routers and server hardware"
+
+# The next ones exist on real websites too, so they count only if this website has nothing there.
+[[rule]]
+id = "web-wordpress"
+event = "request"
+where = { path = '(?i)/(wp-login\.php|xmlrpc\.php|wp-config[^/]*|wlwmanifest\.xml)$', status = ["400", "403", "404", "405", "410"] }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for WordPress where there is none"
+
+[[rule]]
+id = "web-admin-tools"
+event = "request"
+where = { path = '(?i)/(phpinfo[^/]*\.php|info\.php|adminer[^/]*\.php|phpmyadmin(/.*)?|pma/.*|actuator(/.*)?|server-status|solr/.*|manager/html)$', status = ["400", "403", "404", "405", "410"] }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for admin tools"
+
+[[rule]]
+id = "web-dev-tools"
+event = "request"
+where = { path = '(?i)(^|/)(@vite|@id|@react-refresh|node_modules|\.vite|__vite_ping|__open-in-editor)(/|$)', status = ["400", "403", "404", "405", "410"] }
+limit = "web-attacks"
+action = "block"
+explain = "Looks for a development server"
+
+[[rule]]
+id = "web-backups"
+event = "request"
+where = { path = '(?i)\.(sql|bak|dump|old|tar|tgz|zip|7z|rar)(\.(gz|bz2|xz|zip))?$', status = ["400", "403", "404", "405", "410"] }
+limit = "web-attacks"
+action = "watch"
+explain = "Looks for forgotten backups"
+
+# After an update, open browser tabs keep asking for old scripts and images. That is not scanning.
+[[rule]]
+id = "web-missing"
+event = "request"
+where = { status = ["404"] }
+unless = { path = '(?i)\.(m?js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|mp4|webm|webmanifest)$|^/(robots|ads|security)\.txt$|^/\.well-known/|sitemap[^/]*\.xml|/apple-touch-icon' }
+limit = "web-scanning"
+action = "watch"
+explain = "Asks for a page that does not exist"
+
+[[rule]]
+id = "web-not-http"
+event = "bad_request"
+where = { status = ["400"] }
+limit = "web-scanning"
+action = "watch"
+explain = "Sends something that is not a web request"

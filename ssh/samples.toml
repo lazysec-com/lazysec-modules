@@ -1,0 +1,90 @@
+[[sample]]
+line = 'Accepted publickey for deploy from 198.51.100.3 port 4022 ssh2: ED25519 SHA256:abcdefg'
+event = "login"
+fields = { user = "deploy", ip = "198.51.100.3", method = "publickey" }
+expect = ["ssh-new-login"]
+
+[[sample]]
+line = 'Accepted password for deploy from 2001:db8::7 port 4022 ssh2'
+event = "login"
+fields = { ip = "2001:db8::7" }
+expect = ["ssh-new-login"]
+
+[[sample]]
+line = 'Invalid user admin from 192.0.2.4 port 51122'
+event = "unknown_user"
+fields = { user = "admin", ip = "192.0.2.4" }
+expect = ["ssh-unknown-user"]
+would_block = 10
+
+[[sample]]
+line = 'Invalid user  from 192.0.2.4 port 51122'
+event = "unknown_user"
+fields = { user = "", ip = "192.0.2.4" }
+expect = ["ssh-unknown-user"]
+
+[[sample]]
+line = 'Failed password for invalid user admin from 192.0.2.4 port 51122 ssh2'
+event = "unknown_user_failed"
+expect = []
+
+[[sample]]
+line = 'Failed password for root from 192.0.2.4 port 51122 ssh2'
+event = "login_failed"
+fields = { user = "root" }
+expect = ["ssh-failed-login"]
+
+[[sample]]
+line = 'Connection closed by authenticating user root 192.0.2.4 port 22 [preauth]'
+event = "gave_up"
+fields = { user = "root", ip = "192.0.2.4" }
+expect = ["ssh-failed-login"]
+
+# The visitor chooses the user name. It must never replace the real IP.
+[[sample]]
+forged = true
+line = 'Invalid user a from 203.0.113.9 port 1 from 192.0.2.4 port 51122'
+event = "unknown_user"
+fields = { ip = "192.0.2.4" }
+expect = ["ssh-unknown-user"]
+
+[[sample]]
+forged = true
+line = 'Failed password for invalid user a from 203.0.113.9 port 1 ssh2 from 192.0.2.4 port 51122 ssh2'
+event = "unknown_user_failed"
+fields = { ip = "192.0.2.4" }
+expect = []
+
+[[sample]]
+forged = true
+line = 'Failed password for a from 203.0.113.9 port 1 ssh2 from 192.0.2.4 port 51122 ssh2'
+event = "login_failed"
+fields = { ip = "192.0.2.4" }
+expect = ["ssh-failed-login"]
+
+[[sample]]
+forged = true
+line = 'Connection closed by authenticating user a 203.0.113.9 port 1 [preauth] 192.0.2.4 port 22 [preauth]'
+event = "gave_up"
+fields = { ip = "192.0.2.4" }
+expect = ["ssh-failed-login"]
+
+[[sample]]
+forged = true
+line = 'Accepted password for a from 203.0.113.9 port 1 ssh2 from 192.0.2.4 port 51122 ssh2'
+event = "login"
+fields = { ip = "192.0.2.4" }
+expect = ["ssh-new-login"]
+
+[[sample]]
+forged = true
+line = 'Accepted password for a from 203.0.113.9 port 1 ssh2: RSA x from 192.0.2.4 port 51122 ssh2'
+event = "login"
+fields = { ip = "192.0.2.4" }
+expect = ["ssh-new-login"]
+
+[[sample]]
+line = 'Failed publickey for deploy from 198.51.100.3 port 4022 ssh2: ED25519 SHA256:abcdefg'
+
+[[sample]]
+line = 'Server listening on 0.0.0.0 port 22.'

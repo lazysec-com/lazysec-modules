@@ -1,0 +1,42 @@
+format = 1
+name = "ssh"
+needs_worker = "0.1"
+description = "SSH logins"
+
+[[source]]
+type = "journal"
+units = ["ssh.service", "sshd.service"]
+programs = ["sshd", "sshd-session"]
+
+[[event]]
+name = "login"
+pattern = '^Accepted (?P<method>\S+) for (?P<user>.{0,200}?) from (?P<ip>[0-9a-fA-F.:]+) port [0-9]+ ssh2(?:: [A-Z0-9-]+ \S+)?$'
+keep = ["user", "method"]
+text = "{user} logged in with {method}"
+
+[[event]]
+name = "unknown_user"
+pattern = '^Invalid user (?P<user>.{0,200}?) from (?P<ip>[0-9a-fA-F.:]+) port [0-9]+$'
+keep = ["user"]
+text = "unknown user {user}"
+
+# The same attempt as unknown_user, so no rule counts it again.
+[[event]]
+name = "unknown_user_failed"
+pattern = '^Failed \S+ for invalid user (?P<user>.{0,200}?) from (?P<ip>[0-9a-fA-F.:]+) port [0-9]+ ssh2$'
+keep = ["user"]
+text = "wrong password for unknown user {user}"
+
+# "Failed publickey" is left out: a normal login may try several keys.
+[[event]]
+name = "login_failed"
+pattern = '^Failed (?P<method>password|keyboard-interactive/pam|none) for (?P<user>.{0,200}?) from (?P<ip>[0-9a-fA-F.:]+) port [0-9]+ ssh2$'
+keep = ["user", "method"]
+text = "failed login for {user}"
+
+# On servers without passwords, this is all an attacker leaves behind for a user that exists.
+[[event]]
+name = "gave_up"
+pattern = '^(?:Connection closed|Disconnected|Connection reset) (?:by|from) authenticating user (?P<user>.{0,200}?) (?P<ip>[0-9a-fA-F.:]+) port [0-9]+ \[preauth\]$'
+keep = ["user"]
+text = "left without logging in as {user}"

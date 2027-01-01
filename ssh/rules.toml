@@ -1,0 +1,27 @@
+[[limit]]
+id = "ssh-guessing"
+count = 10
+within = "10m"
+explain = "failed SSH logins"
+
+[[rule]]
+id = "ssh-unknown-user"
+event = "unknown_user"
+limit = "ssh-guessing"
+action = "block"
+explain = "Tries an SSH user that does not exist"
+
+[[rule]]
+id = "ssh-failed-login"
+event = ["login_failed", "gave_up"]
+limit = "ssh-guessing"
+action = "block"
+explain = "Failed SSH login"
+
+[[rule]]
+id = "ssh-new-login"
+event = "login"
+first_time = ["user", "ip"]
+action = "watch"
+alert = true
+explain = "SSH login from an address this user did not use before"
